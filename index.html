@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>THE LAST SAVE POINT</title>
+<style>
+:root{color-scheme:dark;--ink:#f5f0df;--muted:#aaa5b7;--pink:#ff6d9e;--gold:#ffd66b}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 15%,#29203e 0,#100e19 55%,#08080e 100%);color:var(--ink);font:16px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;display:grid;place-items:center;padding:22px}
+main{width:min(900px,100%);border:2px solid #eee4d0;background:#090910;box-shadow:0 0 0 5px #171321,0 18px 80px #0009;padding:clamp(14px,3vw,28px)}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid #51465f;padding-bottom:12px;margin-bottom:18px}
+h1{font-size:clamp(18px,4vw,28px);letter-spacing:.12em;margin:0;color:var(--gold)}.tag{font-size:11px;color:var(--muted);text-align:right}
+#screen{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#090910;border:1px solid #53465f;image-rendering:pixelated}
+#dialogue{min-height:86px;padding:15px 4px 8px;font-size:clamp(14px,2vw,17px);white-space:pre-wrap}
+#speaker{color:var(--pink);font-weight:bold;margin-bottom:5px}
+.controls{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+button{font:inherit;color:var(--ink);background:#191423;border:1px solid #9b8aa9;padding:10px 18px;cursor:pointer;transition:.15s}
+button:hover:not(:disabled){border-color:var(--gold);color:var(--gold);transform:translateY(-1px)}button:disabled{opacity:.35;cursor:not-allowed}
+#hint{color:var(--muted);font-size:12px;margin-top:12px}
+.stats{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-top:12px}
+</style>
+</head>
+<body><main>
+<header><h1>THE LAST SAVE POINT</h1><div class="tag">A TINY ODDITY<br>BUILD 01 · NO WAY BACK</div></header>
+<canvas id="screen" width="800" height="450" aria-label="Game screen"></canvas>
+<div id="dialogue"><div id="speaker">???</div><div id="words">A star blinks where no sky should be.</div></div>
+<div class="controls" id="actions"><button data-action="start">BEGIN</button></div>
+<div class="stats"><span id="hp">♥ 20 / 20</span><span id="state">SAVE FILE: strangely warm</span></div>
+<div id="hint">A / D or ← / → to move · dodge with ↑ ↓ · Z / SPACE to continue</div>
+</main>
+<script>
+(()=>{
+const c=document.querySelector('#screen'),x=c.getContext('2d'),words=document.querySelector('#words'),speaker=document.querySelector('#speaker'),actions=document.querySelector('#actions'),hpEl=document.querySelector('#hp'),stateEl=document.querySelector('#state');
+let mode='intro',hp=20,frame=0,player={x:400,y:350,r:9},shots=[],keys={},turn=0,mercy=0,invuln=0,dialogueIndex=0;
+const say=(s,t)=>{speaker.textContent=s;words.textContent=t};
+function buttons(items){actions.innerHTML='';items.forEach(([label,fn])=>{let b=document.createElement('button');b.textContent=label;b.onclick=fn;actions.append(b)})}
+function box(){x.fillStyle='#090910';x.fillRect(0,0,800,450);x.strokeStyle='#e9dfd0';x.lineWidth=3;x.strokeRect(95,48,610,340)}
+function drawHeart(px,py){x.save();x.translate(px,py);x.fillStyle=invuln>0&&Math.floor(frame/5)%2?'#fff':'#ff456d';x.beginPath();x.moveTo(0,9);x.bezierCurveTo(-24,-6,-12,-20,0,-10);x.bezierCurveTo(12,-20,24,-6,0,9);x.fill();x.restore()}
+function star(px,py,r,color){x.fillStyle=color;x.beginPath();for(let i=0;i<10;i++){let a=-Math.PI/2+i*Math.PI/5,rr=i%2?r:r*.42;x.lineTo(px+Math.cos(a)*rr,py+Math.sin(a)*rr)}x.closePath();x.fill()}
+function intro(){box();star(400,190,43,'#ffd66b');x.fillStyle='#f5f0df';x.textAlign='center';x.font='20px monospace';x.fillText('SOMEWHERE BETWEEN TURNS',400,280);x.font='13px monospace';x.fillStyle='#aaa5b7';x.fillText('there is a door that remembers you.',400,310)}
+function arena(){box();x.fillStyle='#30253b';x.fillRect(110,63,580,310);x.fillStyle='#f5f0df';x.textAlign='center';x.font='18px monospace';x.fillText('THE ORACLE OF LEFTOVERS',400,105);x.font='12px monospace';x.fillStyle='#aaa5b7';x.fillText('“I kept the ending. You can have the middle.”',400,128);
+x.strokeStyle='#74617f';x.strokeRect(250,205,300,135);shots.forEach(s=>{x.fillStyle=s.color;x.beginPath();x.arc(s.x,s.y,s.r,0,Math.PI*2);x.fill()});drawHeart(player.x,player.y);
+x.fillStyle='#aaa5b7';x.font='12px monospace';x.fillText('DODGE THE MEMORIES',400,420)}
+function update(){frame++;if(mode==='battle'){if(keys.ArrowLeft||keys.a)player.x-=4;if(keys.ArrowRight||keys.d)player.x+=4;if(keys.ArrowUp||keys.w)player.y-=4;if(keys.ArrowDown||keys.s)player.y+=4;player.x=Math.max(263,Math.min(537,player.x));player.y=Math.max(218,Math.min(327,player.y));
+if(frame%24===0){let side=turn%2?550:250;shots.push({x:side,y:220+Math.random()*100,vx:side===250?2.5:-2.5,vy:(Math.random()-.5)*1.3,r:6,color:turn%3?'#ff8db2':'#ffd66b'});turn++}
+shots.forEach(s=>{s.x+=s.vx;s.y+=s.vy});shots=shots.filter(s=>s.x>245&&s.x<555);
+if(invuln>0)invuln--;for(let s of shots){if(invuln===0&&Math.hypot(s.x-player.x,s.y-player.y)<s.r+8){hp=Math.max(0,hp-2);invuln=48;hpEl.textContent='♥ '+hp+' / 20';if(hp===0){mode='lost';say('THE ORACLE','Oh. That was not supposed to happen.');buttons([['TRY AGAIN',startBattle]])}}}
+}
+if(mode==='intro')intro();else if(mode==='battle')arena();else{box();star(400,200,40,mode==='won'?'#ffd66b':'#ff6d9e');x.textAlign='center';x.fillStyle='#f5f0df';x.font='24px monospace';x.fillText(mode==='won'?'A NEW LITTLE POSSIBILITY':'THE PAGE GOES QUIET',400,290)}
+requestAnimationFrame(update)}
+function startBattle(){mode='battle';hp=20;turn=0;shots=[];player={x:400,y:275};invuln=0;hpEl.textContent='♥ 20 / 20';stateEl.textContent='ENCOUNTER: THE ORACLE';say('THE ORACLE','A visitor! I saved you a seat. It is shaped like a question mark.');buttons([['FIGHT',fight],['ACT',act],['ITEM',item],['MERCY',spare]])}
+function fight(){say('YOU','You swing. The Oracle catches the hit like a falling leaf.');say('THE ORACLE','Violence is just punctuation with a loud voice.');mercy+=1}
+function act(){say('YOU','You ask the Oracle what it wanted before it became a prophecy.');say('THE ORACLE','...Someone to stay after the credits.');mercy+=2;stateEl.textContent='THE ORACLE IS LISTENING'}
+function item(){hp=Math.min(20,hp+6);hpEl.textContent='♥ '+hp+' / 20';say('YOU','You eat a suspicious mint. It tastes like a rainy Tuesday. (+6 HP)')}
+function spare(){if(mercy>=2){mode='won';stateEl.textContent='SAVE FILE: a little brighter';say('THE ORACLE','Oh. You saw me. That counts.');buttons([['PLAY AGAIN',()=>{mode='intro';say('???','A star blinks where no sky should be.');buttons([['BEGIN',startBattle]])}]])}else{say('THE ORACLE','Not yet. I have not finished being dramatic.');mercy++}}
+document.addEventListener('keydown',e=>{keys[e.key]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();if((e.key==='z'||e.key===' '||e.key==='Enter')&&mode==='intro')startBattle()});
+document.addEventListener('keyup',e=>keys[e.key]=false);
+buttons([['BEGIN',startBattle]]);update();
+})();
+</script></body></html>
